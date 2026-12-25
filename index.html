@@ -6,7 +6,7 @@
 <title>Jornada Maria — Emagrecer com saúde, sem dietas radicais</title>
 <meta name="claude:search" content="Landing page de venda de um guia digital de emagrecimento para mulheres, em português de Portugal. Tem hero com promessa e botão de compra, secções de dor, método dos 3 pilares, autora, oferta com value stack, testemunhos, garantia, FAQ e barra de compra fixa. Visual creme e rosa com tipografia serifada elegante.">
 <meta name="description" content="O Método dos 3 Pilares: emagrece com saúde e mantém o resultado, sem dietas radicais nem contar calorias. Guia Digital com garantia de 30 dias.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=Poppins:wght@300;400;500;600&amp;family=Caveat:wght@600&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=Poppins:wght@300;400;500;600&amp;family=Caveat:wght@600&amp;display=swap" media="print" onload="this.media='all'">
 <style>
 body{margin:0}
 a{color:#A8455A}a:hover{color:#7E2F42}
@@ -20,6 +20,165 @@ details[open] .plus{transform:rotate(45deg)}
 <style>html{scroll-behavior:smooth} *{box-sizing:border-box} img{display:block}</style>
 </head>
 <body>
+<!-- BANNER DE COOKIES -->
+<div id="ck" hidden role="dialog" aria-label="Cookies" style="position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50; max-width: 560px; margin: 0 auto; background: #2E2424; color: #FBF6F1; border-radius: 18px; padding: 18px 20px; box-shadow: 0 20px 40px rgba(0,0,0,.25); font-family: Poppins, system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+<p style="margin: 0 0 14px">Aceitas cookies da Meta para medir anúncios, do Google Analytics para analisar visitas e do Microsoft Clarity para gravar a navegação? Podes recusar e continuar.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button id="ck-no" type="button" style="flex: 1 1 140px; min-height: 44px; border-radius: 999px; border: 1px solid #CDBFBA; background: transparent; color: #FBF6F1; font: 600 14px Poppins, system-ui, sans-serif; cursor: pointer">Recusar</button>
+<button id="ck-yes" type="button" style="flex: 1 1 140px; min-height: 44px; border-radius: 999px; border: 0; background: #A8455A; color: #FFFFFF; font: 600 14px Poppins, system-ui, sans-serif; cursor: pointer">Aceitar</button>
+</div>
+</div>
+<script>
+/* JM tracking 2026-12-25. O checkout da Hotmart é a única origem de
+   InitiateCheckout e Purchase na Meta. O GA4 mede a ida para o checkout. */
+(() => {
+  'use strict';
+  const lp = 'normal', quiz = lp === 'quiz';
+  const pixel = '1352402392905843', ga = 'G-0GC7KYKW0Q', clarity = 'xh815miiku';
+  const key = quiz ? 'jm_quiz_v2' : 'jm_cookies';
+  const product = 'W106576380L', price = 17.99;
+  const checkout = 'https://pay.hotmart.com/' + product + '?checkoutMode=10';
+  const banner = document.getElementById('ck');
+  const get = () => { try { return localStorage.getItem(key); } catch { return null; } };
+  const safe = fn => { try { fn(); } catch { /* Uma integração não bloqueia as restantes. */ } };
+  let granted = false, started = false, offerSeen = false, recording = false;
+  let lastClick = -Infinity, pending = false;
+  const params = new URLSearchParams(location.search);
+  const utms = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term',
+    'utm_id','utm_source_platform','utm_creative_format','utm_marketing_tactic'];
+  const keys = [...utms,'fbclid','sck','src'];
+  const attr = new Map();
+  for (const [k,v] of params) {
+    const name = k.toLowerCase();
+    if (keys.includes(name) && v.trim() && !attr.has(name)) attr.set(name, v);
+  }
+
+  function checkoutURL() {
+    const url = new URL(checkout);
+    if (!granted) return url.href;
+    attr.forEach((v,k) => url.searchParams.set(k,v));
+    if (!attr.has('sck')) {
+      const code = [lp,attr.get('utm_source'),attr.get('utm_content'),attr.get('utm_campaign')]
+        .filter(Boolean).join('|').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+        .replace(/[^A-Za-z0-9|-]+/g,'-').slice(0,30).replace(/[|-]+$/,'');
+      url.searchParams.set('sck',code);
+    }
+    return url.href;
+  }
+  function refreshLinks() {
+    const href = checkoutURL();
+    document.querySelectorAll('a[data-jm-checkout]').forEach(a => { a.href = href; });
+  }
+  function load(src) {
+    const s = document.createElement('script');
+    s.async = true; s.src = src; document.head.appendChild(s);
+  }
+  function analytics(name, extras = {}) {
+    if (!granted || typeof window.gtag !== 'function') return;
+    window.gtag('event',name,{
+      send_to:ga, currency:'EUR', value:price, landing_variant:lp,
+      items:[{item_id:product,item_name:'Jornada Maria',price,quantity:1}],
+      ...extras
+    });
+  }
+  function offer() {
+    if (!granted || (quiz && !document.querySelector('#view a[data-jm-checkout]'))) return;
+    if (!offerSeen) {
+      offerSeen = true;
+      safe(() => window.fbq('track','ViewContent'));
+      safe(() => analytics('view_item'));
+    }
+    if (!recording) safe(() => {
+      recording = true;
+      if (window.clarity) { window.clarity('start'); return; }
+      const c = window.clarity = function(){ (c.q = c.q || []).push(arguments); };
+      load('https://www.clarity.ms/tag/'+clarity);
+    });
+  }
+  function stopRecording() {
+    if (recording && window.clarity) safe(() => window.clarity('stop'));
+    recording = false;
+  }
+  function start() {
+    if (!granted || started) return;
+    started = true;
+    safe(() => {
+      if (!window.fbq) {
+        const f = window.fbq = function(){ f.callMethod ? f.callMethod.apply(f,arguments) : f.queue.push(arguments); };
+        if (!window._fbq) window._fbq = f;
+        f.push = f; f.loaded = true; f.version = '2.0'; f.queue = [];
+        load('https://connect.facebook.net/en_US/fbevents.js');
+      }
+      window.fbq('set','autoConfig',false,pixel);
+      window.fbq('init',pixel);
+      window.fbq('track','PageView');
+    });
+    safe(() => {
+      const layer = window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function(){ layer.push(arguments); };
+      window.gtag('js',new Date());
+      const page = new URL(location.pathname,location.origin);
+      for (const k of utms) if (attr.has(k)) page.searchParams.set(k,attr.get(k));
+      window.gtag('config',ga,{page_location:page.href, landing_variant:lp,
+        allow_google_signals:false,allow_ad_personalization_signals:false});
+      load('https://www.googletagmanager.com/gtag/js?id='+ga);
+    });
+    offer();
+  }
+  function choose(choice, persist) {
+    if (persist) safe(() => localStorage.setItem(key,choice));
+    granted = choice === 'yes';
+    banner.hidden = granted || choice === 'no';
+    refreshLinks();
+    if (granted) start();
+    else if (started) {
+      window['ga-disable-'+ga] = true;
+      safe(() => window.fbq('consent','revoke'));
+      stopRecording();
+      if (get() !== 'yes') location.reload();
+    }
+  }
+  document.getElementById('ck-yes').onclick = () => choose('yes',true);
+  document.getElementById('ck-no').onclick = () => choose('no',true);
+  document.addEventListener('click',e => { if (e.target.closest('#ck-open')) { e.preventDefault(); banner.hidden = false; } });
+  window.addEventListener('storage',e => { if (e.key === key || e.key === null) choose(get(),false); });
+  window.addEventListener('pageshow',e => {
+    pending = false; lastClick = -Infinity;
+    if (e.persisted) { const choice = get(); if (choice !== null) choose(choice,false); }
+  });
+  document.addEventListener('click',e => {
+    const a = e.target.closest && e.target.closest('a[data-jm-checkout]');
+    if (!a || e.defaultPrevented || e.button !== 0) return;
+    const dest = checkoutURL();
+    a.href = dest;
+    if (!granted) return;
+    const now = performance.now();
+    if (pending || now - lastClick < 800) { e.preventDefault(); return; }
+    lastClick = now;
+    const sameTab = !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey &&
+      (!a.target || a.target === '_self') && !a.hasAttribute('download');
+    if (!sameTab || typeof window.gtag !== 'function') {
+      safe(() => analytics('begin_checkout'));
+      return;
+    }
+    e.preventDefault();
+    let done = false;
+    pending = true;
+    const go = () => {
+      if (done) return;
+      done = true; pending = false; clearTimeout(timer);
+      location.assign(granted ? dest : checkout);
+    };
+    const timer = setTimeout(go,350);
+    try { analytics('begin_checkout',{event_callback:go,event_timeout:300}); }
+    catch { go(); }
+  });
+  window.jmTracking = {offer,stopRecording,refreshLinks};
+  document.addEventListener('DOMContentLoaded',refreshLinks,{once:true});
+  choose(get(),false);
+})();
+</script>
+
 <div style="container-type: inline-size; background: #FBF6F1; color: #2E2424; font-family: Poppins, system-ui, sans-serif; font-size: 16px; line-height: 1.6; min-height: 100%">
 
 <!-- BARRA DE URGÊNCIA REAL -->
@@ -36,7 +195,7 @@ details[open] .plus{transform:rotate(45deg)}
 <div style="display: inline-block; background: #F1DADD; color: #8A3448; font-weight: 600; font-size: 12px; letter-spacing: 2px; padding: 8px 16px; border-radius: 999px; margin-bottom: 20px">GUIA DIGITAL PARA MULHERES QUE JÁ TENTARAM DE TUDO</div>
 <h1 style="margin: 0 0 20px; font-family: 'Playfair Display', serif; font-weight: 600; font-size: clamp(34px, 4.6cqi, 56px); line-height: 1.12; letter-spacing: -0.5px">Emagrece com saúde e <em style="color: #A8455A; font-weight: 500">mantém o resultado</em> — sem dietas radicais nem contar calorias.</h1>
 <p style="margin: 0 0 28px; font-size: 18px; color: #5E4E4E; max-width: 560px">O <strong style="color: #2E2424">Método dos 3 Pilares</strong> ensina-te a mudar o prato, a cabeça e a rotina com pequenos passos diários — feito para mulheres com pouco tempo e muitas tentativas falhadas.</p>
-<a class="btn" href="https://pay.hotmart.com/W106576380L?checkoutMode=10" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 16px 34px; border-radius: 999px; background: #A8455A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 18px; box-shadow: 0 10px 24px rgba(168,69,90,.28)">Quero começar <span aria-hidden="true">→</span></a>
+<a class="btn" data-jm-checkout href="https://pay.hotmart.com/W106576380L?checkoutMode=10" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 16px 34px; border-radius: 999px; background: #A8455A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 18px; box-shadow: 0 10px 24px rgba(168,69,90,.28)">Quero começar <span aria-hidden="true">→</span></a>
 <div style="display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; font-size: 14px; color: #5E4E4E">
 <span style="display: inline-flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A8455A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Pagamento único</span>
 <span style="display: inline-flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A8455A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Acesso imediato por email</span>
@@ -97,7 +256,7 @@ details[open] .plus{transform:rotate(45deg)}
 </div>
 </div>
 <div style="text-align: center; margin-top: 44px">
-<a class="btn" href="https://pay.hotmart.com/W106576380L?checkoutMode=10" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 16px 32px; border-radius: 999px; background: #A8455A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 17px; box-shadow: 0 10px 24px rgba(168,69,90,.28)">Quero começar <span aria-hidden="true">→</span></a>
+<a class="btn" data-jm-checkout href="https://pay.hotmart.com/W106576380L?checkoutMode=10" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 16px 32px; border-radius: 999px; background: #A8455A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 17px; box-shadow: 0 10px 24px rgba(168,69,90,.28)">Quero começar <span aria-hidden="true">→</span></a>
 </div>
 </div>
 </section>
@@ -140,7 +299,7 @@ details[open] .plus{transform:rotate(45deg)}
 <p style="margin: 0 0 4px; color: #CDBFBA; font-size: 16px">Valor total: <span style="text-decoration: line-through">€<span class="ph" style="color: #2E2424">97</span></span></p>
 <p style="margin: 0 0 6px; font-family: 'Playfair Display', serif; font-size: 22px">De <span style="text-decoration: line-through; color: #CDBFBA">35€</span> por apenas</p>
 <p style="margin: 0 0 24px; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 64px; line-height: 1; color: #F2C98A">17,99€</p>
-<a class="btn" href="https://pay.hotmart.com/W106576380L?checkoutMode=10" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 16px 34px; border-radius: 999px; background: #A8455A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 18px; box-shadow: 0 10px 24px rgba(0,0,0,.3)">Quero começar <span aria-hidden="true">→</span></a>
+<a class="btn" data-jm-checkout href="https://pay.hotmart.com/W106576380L?checkoutMode=10" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 16px 34px; border-radius: 999px; background: #A8455A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 18px; box-shadow: 0 10px 24px rgba(0,0,0,.3)">Quero começar <span aria-hidden="true">→</span></a>
 <p style="margin: 14px 0 0; color: #CDBFBA; font-size: 14px">Menos do que um jantar fora · pagamento único, sem mensalidades</p>
 </div>
 </div>
@@ -187,7 +346,7 @@ details[open] .plus{transform:rotate(45deg)}
 </figure>
 </div>
 <div style="text-align: center; margin-top: 44px">
-<a class="btn" href="https://pay.hotmart.com/W106576380L?checkoutMode=10" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 16px 32px; border-radius: 999px; background: #A8455A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 17px; box-shadow: 0 10px 24px rgba(168,69,90,.28)">Quero começar <span aria-hidden="true">→</span></a>
+<a class="btn" data-jm-checkout href="https://pay.hotmart.com/W106576380L?checkoutMode=10" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 16px 32px; border-radius: 999px; background: #A8455A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 17px; box-shadow: 0 10px 24px rgba(168,69,90,.28)">Quero começar <span aria-hidden="true">→</span></a>
 </div>
 </div>
 </section>
@@ -251,7 +410,7 @@ details[open] .plus{transform:rotate(45deg)}
 <p style="margin: 0; color: #8C7B78; text-decoration: line-through">De 35€</p>
 <p style="margin: 4px 0 6px; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 72px; line-height: 1; color: #A8455A">17,99€</p>
 <p style="margin: 0 0 24px; font-size: 14px; color: #5E4E4E">Pagamento único · sem mensalidades</p>
-<a class="btn" href="https://pay.hotmart.com/W106576380L?checkoutMode=10" style="display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; padding: 16px 24px; border-radius: 999px; background: #A8455A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 18px; box-shadow: 0 10px 24px rgba(168,69,90,.3)">Quero começar <span aria-hidden="true">→</span></a>
+<a class="btn" data-jm-checkout href="https://pay.hotmart.com/W106576380L?checkoutMode=10" style="display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; padding: 16px 24px; border-radius: 999px; background: #A8455A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 18px; box-shadow: 0 10px 24px rgba(168,69,90,.3)">Quero começar <span aria-hidden="true">→</span></a>
 <p style="margin: 18px 0 0; font-size: 14px; color: #4A3B3B">Este preço é válido até <span class="ph">31 de dezembro</span>. Depois passa para 35€.</p>
 <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin-top: 18px; padding-top: 18px; border-top: 1px solid #EFE3DE; font-size: 13px; color: #5E4E4E">
 <span style="display: inline-flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5E4E4E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Compra 100% segura</span>
@@ -282,7 +441,7 @@ details[open] .plus{transform:rotate(45deg)}
 <div style="max-width: 720px; margin: 0 auto">
 <h2 style="margin: 0 0 16px; font-family: 'Playfair Display', serif; font-weight: 600; font-size: clamp(30px, 3.8cqi, 44px); line-height: 1.2">Já tentaste muitas dietas.<br><em style="color: #F2C98A; font-weight: 500">Desta vez, experimenta um método.</em></h2>
 <p style="margin: 0 0 30px; color: #E6D9D4; font-size: 17px">Daqui a 30 dias vais estar noutro sítio — a questão é se é o mesmo de sempre ou um passo à frente.</p>
-<a class="btn" href="https://pay.hotmart.com/W106576380L?checkoutMode=10" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 16px 34px; border-radius: 999px; background: #A8455A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 18px; box-shadow: 0 10px 24px rgba(0,0,0,.3)">Quero começar <span aria-hidden="true">→</span></a>
+<a class="btn" data-jm-checkout href="https://pay.hotmart.com/W106576380L?checkoutMode=10" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 16px 34px; border-radius: 999px; background: #A8455A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 18px; box-shadow: 0 10px 24px rgba(0,0,0,.3)">Quero começar <span aria-hidden="true">→</span></a>
 <p style="margin: 40px auto 0; max-width: 600px; text-align: left; color: #E6D9D4; font-size: 15px; border-top: 1px solid #4E4040; padding-top: 24px"><strong style="color: #FBF6F1">P.S.</strong> Recapitulando: recebes o Guia Digital completo do Método dos 3 Pilares e 3 bónus, com 30 dias para experimentar sem risco. O preço de lançamento termina a <span class="ph" style="color: #2E2424">31 de dezembro</span>.</p>
 </div>
 </section>
@@ -299,54 +458,10 @@ details[open] .plus{transform:rotate(45deg)}
 <div style="position: sticky; bottom: 0; z-index: 10; background: rgba(255,255,255,.96); border-top: 1px solid #EFE3DE; box-shadow: 0 -8px 24px rgba(46,36,36,.08); padding: 10px 16px">
 <div style="max-width: 1120px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px">
 <div style="line-height: 1.3; min-width: 0"><strong style="display: block; font-size: 15px">Jornada Maria</strong><span style="font-size: 13px; color: #5E4E4E">Guia Digital + 3 bónus</span></div>
-<a class="btn" href="https://pay.hotmart.com/W106576380L?checkoutMode=10" style="flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 12px 22px; border-radius: 999px; background: #A8455A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 15px">Quero começar <span aria-hidden="true">→</span></a>
+<a class="btn" data-jm-checkout href="https://pay.hotmart.com/W106576380L?checkoutMode=10" style="flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 12px 22px; border-radius: 999px; background: #A8455A; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 15px">Quero começar <span aria-hidden="true">→</span></a>
 </div>
 </div>
 
 </div>
-<!-- BANNER DE COOKIES -->
-<div id="ck" hidden role="dialog" aria-label="Cookies" style="position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50; max-width: 560px; margin: 0 auto; background: #2E2424; color: #FBF6F1; border-radius: 18px; padding: 18px 20px; box-shadow: 0 20px 40px rgba(0,0,0,.25); font-family: Poppins, system-ui, sans-serif; font-size: 14px; line-height: 1.5">
-<p style="margin: 0 0 14px">Utilizamos cookies para melhorar a sua experiência, personalizar conteúdos e analisar o nosso tráfego.</p>
-<div style="display: flex; flex-wrap: wrap; gap: 10px">
-<button id="ck-no" type="button" style="flex: 1 1 140px; min-height: 44px; border-radius: 999px; border: 1px solid #CDBFBA; background: transparent; color: #FBF6F1; font: 600 14px Poppins, system-ui, sans-serif; cursor: pointer">Recusar</button>
-<button id="ck-yes" type="button" style="flex: 1 1 140px; min-height: 44px; border-radius: 999px; border: 0; background: #A8455A; color: #FFFFFF; font: 600 14px Poppins, system-ui, sans-serif; cursor: pointer">Aceitar</button>
-</div>
-</div>
-<script>
-{
-  /* IDs de tracking (copiados do teu site atual) */
-  var PIXEL_ID = '1352402392905843', GA_ID = 'G-0GC7KYKW0Q', CLARITY_ID = 'xh815miiku';
-  var KEY = 'jm_cookies', ck = document.getElementById('ck');
-  function getC() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-  function setC(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
-  function loadTracking() {
-    if (window.__jmTracking) return; window.__jmTracking = true;
-    /* Meta Pixel */
-    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', PIXEL_ID); fbq('track', 'PageView');
-    /* Google Analytics 4 */
-    var g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID; document.head.appendChild(g);
-    window.dataLayer = window.dataLayer || []; window.gtag = function(){ dataLayer.push(arguments); };
-    gtag('js', new Date()); gtag('config', GA_ID);
-    /* Microsoft Clarity */
-    (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,'clarity','script',CLARITY_ID);
-  }
-  var choice = getC();
-  if (choice === 'yes') loadTracking(); else if (choice !== 'no') ck.hidden = false;
-  document.getElementById('ck-yes').addEventListener('click', function(){ setC('yes'); ck.hidden = true; loadTracking(); });
-  document.getElementById('ck-no').addEventListener('click', function(){ setC('no'); ck.hidden = true; });
-  var link = document.getElementById('ck-open');
-  if (link) link.addEventListener('click', function(e){ e.preventDefault(); ck.hidden = false; });
-}
-</script>
-<script>
-document.querySelectorAll('a[href*="pay.hotmart.com"]').forEach(function(a){
-  var u=new URL(a.href), p=new URLSearchParams(location.search);
-  ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){ if(p.get(k)) u.searchParams.set(k,p.get(k)); });
-  if(p.get('utm_campaign')) u.searchParams.set('sck',[p.get('utm_source'),p.get('utm_campaign'),p.get('utm_content')].filter(Boolean).join('|'));
-  a.href=u.toString();
-  a.addEventListener('click',function(){ if(window.fbq) fbq('track','InitiateCheckout',{value:17.99,currency:'EUR'}); });
-});
-</script>
 </body>
 </html>
